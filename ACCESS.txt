@@ -1,0 +1,54 @@
+Triloom Bio / Method access and evidence
+December 9, 2026
+
+Current connection for exported sequences
+The offline comparator accepts nucleotide FASTA pasted by the user. The header identifies the method, revision or service date, and, when available, model checkpoint. A label is user-supplied provenance. It is not verification that the named software produced the record. A plain sequence in a vendor report can be pasted beneath its own header. A research repository, a hosted service, and a commercial license are different access arrangements.
+
+GEMORNA
+The authors identify a public research implementation. Record the named module and revision on an existing export so CDS and UTR outputs are distinguishable.
+https://doi.org/10.1126/science.adr8470
+
+mRNA-GPT
+Use the publication identifier to disambiguate implementations with similar names. For the Li et al. preprint, the matching released checkpoint and access terms remain unverified. Accept an existing author-identified export with its version when available.
+https://doi.org/10.64898/2026.03.31.715707
+
+CodonBERT
+For the VaxLab comparison, use the Ren et al. identity and FPPGroup/CodonBERT provenance. Other projects share the name. Track the checkpoint and code revision separately on an existing result.
+https://pubmed.ncbi.nlm.nih.gov/38788220/
+
+LinearDesign
+The authors maintain public software. The repository license calls for a commercial license for commercial use and explicit permission to redistribute the software. Store the revision on a lawfully obtained export. No upstream binary or source is bundled.
+https://github.com/LinearDesignSoftware/LinearDesign/blob/main/license.txt
+
+RiboTree
+The publication describes a search method. A maintained redistributable release has not been verified. Use reported or author-supplied CDS records with their publication or release identifier.
+https://pmc.ncbi.nlm.nih.gov/articles/PMC7457604/
+
+CUSTOM and CAI
+CUSTOM has an author-described web tool and repository. Track the tissue/reference choice with an existing output. CAI is a metric and needs a specified codon-usage reference. The highlighted table has one preference per residue, so the workbench reports direct agreement.
+https://pmc.ncbi.nlm.nih.gov/articles/PMC9951436/
+https://doi.org/10.1093/nar/15.3.1281
+
+mRNArchitect
+BASE offers a hosted application. BASE identifies its local installation repository as private and available through an agreement. Accept a user-provided CDS or transcript export and identify the route and date.
+https://github.com/BaseUQ
+https://app.basefacility.org.au/
+
+myRNA / myNEO
+Vendor channel. Accept the sequence supplied with the project and record its report identifier or date. A supported public automation interface was not verified.
+https://www.myneotx.com/solutions/myrna
+
+TriLink mRNAbuilder and GenScript GenSmart
+Use the vendor interface or report to identify the source of an existing result. Direct programmatic access and redistribution terms were not verified for either service. The app never signs in to vendors or submits private inputs.
+https://www.trilinkbiotech.com/mrnabuilder-tool
+https://www.genscript.com/tools/gensmart-codon-optimization
+
+mRNA2vec and RNA Diffusion
+mRNA2vec is a representation model used for downstream prediction. Huang et al.'s RNAdiffusion study includes UTR design. Keep these as evidence records in this comparison. A vector, a predicted score, and a UTR alone do not qualify as synonymous CDS candidates. A different diffusion model needs its own publication identifier.
+https://arxiv.org/abs/2408.09048
+https://arxiv.org/abs/2409.09828
+
+Additional comparators
+CodonTransformer has distinct software and weights. Identify both in the header of an existing export. VaxLab lists simple-codon-optimizer, CUSTOM, CodonBERT and LinearDesign as CDS options. Identify the underlying method as well as the VaxLab version.
+https://www.nature.com/articles/s41467-025-58588-7
+https://www.nature.com/articles/s12276-026-01637-y

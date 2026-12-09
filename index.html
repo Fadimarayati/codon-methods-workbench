@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Triloom / Codon methods workbench</title>
+<style>
+*{box-sizing:border-box;font:normal 14px/1.55 ui-monospace,Consolas,monospace}body{margin:auto;max-width:1100px;padding:24px;background:#f3f5ee;color:#22332c}
+header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between;border-bottom:1px solid #95a498;margin-bottom:12px}
+button,select,input,textarea{max-width:100%;background:#fbfcf7;color:inherit;border:1px solid #87998a;padding:6px}button{cursor:pointer}button[aria-pressed=true]{background:#204c39;color:white}
+article,fieldset{min-width:0;margin:12px 0;border:1px solid #bbc6b8;padding:14px;background:#fafbf5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px}textarea{width:100%;min-height:5em}h1,h2,h3{margin:12px 0}p{margin:.55em 0}a{color:#285c44}.row select{width:100%}td,th{text-align:left;padding:4px 18px 4px 0}details{margin:8px 0}
+summary{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #277157} [hidden]{display:none!important} @media(max-width:640px){body{padding:12px}.grid{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><h1>Triloom / Codon methods workbench</h1><span>Private · offline</span></header>
+<nav aria-label="Sections"><button data-pane="candidates" aria-pressed="true">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
+<section id="candidates">
+<p>Compare existing method exports against your protein and yellow codon table. Inputs stay in this browser tab.</p>
+<label>Reference protein · one-letter amino acids<textarea id="expected-aa" spellcheck="false" autocomplete="off"></textarea></label>
+<div class="grid"><label>Expected 5′ UTR · DNA or RNA<textarea id="expected-u5" spellcheck="false" autocomplete="off"></textarea></label><label>Expected 3′ UTR · DNA or RNA<textarea id="expected-u3" spellcheck="false" autocomplete="off"></textarea></label></div>
+<label>Contents of each record<select id="record-type"><option value="cds">CDS only</option><option value="transcript">Full transcript with both expected UTRs</option></select></label>
+<p>Use the same record type for every entry. For full transcripts, enter the exact flanks represented in the export, including any tail represented in the 3′ flank.</p>
+<label>Candidate exports · FASTA<textarea id="candidate-fasta" rows="7" spellcheck="false" autocomplete="off" placeholder="Give each record its own &gt;method and version header."></textarea></label>
+<p><button id="review-existing">Compare existing records</button></p><div id="candidate-output" aria-live="polite"></div>
+</section>
+<section id="compare" hidden><p>Select two methods to compare their scope and check for a published head-to-head result in the indexed evidence.</p><div class="grid"><label>Method A<select id="left"></select></label><label>Method B<select id="right"></select></label></div><div class="grid" id="cards"></div><article id="judgment" aria-live="polite"></article>
+<details><summary>VaxLab comparison</summary><p>VaxLab integrates simple-codon-optimizer, CUSTOM, LinearDesign and CodonBERT as CDS options. Its UTR tooling is a separate component. This reader indexes what published experiments can establish about those methods.</p><a href="https://doi.org/10.1038/s12276-026-01637-y" target="_blank" rel="noreferrer">Kim et al. / VaxLab</a></details></section>
+<section id="evidence" hidden><p>Filter by experimental contrast. The UTR field describes the comparison in the source.</p><div class="row"><label>Study contrast<select id="contrast"></select></label><label>UTR context<select id="contexts"></select></label></div><p id="count" role="status"></p><div id="studies"></div></section>
+<section id="profile" hidden><p>IMG_4153.jpeg / yellow-highlighted DNA codons / standard genetic code</p><p>The reference records one choice for each amino acid and one stop. A host-frequency CAI would require a separate reference distribution.</p><table><thead><tr><th scope="col">Residue</th><th scope="col">DNA</th><th scope="col">RNA</th></tr></thead><tbody id="codons"></tbody></table></section>
+<section id="qc" hidden><p>Inspect an existing linear template interval for NotI, BspQI and BsaI recognition sites. Enter the sense-strand DNA of the transcribed interval in its original orientation. Each input is optional; an omitted region is outside the scan.</p>
+<label>5′ UTR DNA<textarea id="u5" spellcheck="false"></textarea></label><label>CDS DNA<textarea id="cds" spellcheck="false"></textarea></label><label>3′ UTR DNA<textarea id="u3" spellcheck="false"></textarea></label><p><button id="check">Check entered interval</button> <button id="clear">Clear</button></p><p id="qcstatus" role="status"></p><div id="hits"></div><p>Coordinates identify recognition motifs, in 1-based inclusive positions on the entered interval. Intended vector linearization sites outside this interval are outside the check. With only the flanks entered and CDS omitted, the flanks are checked separately.</p><a href="https://www.neb.com/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities" target="_blank" rel="noreferrer">NEB / recognition specificities</a></section>
+<script type="application/json" id="data">{"methods": [{"name": "GEMORNA", "family": "Generative model", "scope": "CDS and UTR modules", "description": "Separate models for coding and untranslated regions. The paper also evaluates complete transcripts.", "caveat": "Distinguish CDS-only panels from UTR-pair and whole-transcript experiments.", "url": "https://doi.org/10.1126/science.adr8470"}, {"name": "mRNA-GPT", "family": "Generative model", "scope": "Full transcript", "description": "A full-length generative approach with coding and flanking regions represented in the model.", "caveat": "The cited source is a preprint. Full-transcript results require component-level controls for attribution.", "url": "https://doi.org/10.64898/2026.03.31.715707"}, {"name": "CodonBERT (Ren et al.)", "family": "Generative model", "scope": "CDS", "description": "A cross-attention model relates amino acids to codons in sequence context.", "caveat": "The author identifier matters because other projects use the same name.", "url": "https://pubmed.ncbi.nlm.nih.gov/38788220/"}, {"name": "mRNA2vec", "family": "Representation model", "scope": "5\u2032 UTR and CDS datasets", "description": "Learns embeddings evaluated on downstream expression, translation and stability prediction tasks.", "caveat": "Predictive correlation and measured reporter output are different endpoints.", "url": "https://ojs.aaai.org/index.php/AAAI/article/view/32092"}, {"name": "RNAdiffusion (Huang et al.)", "family": "Generative model", "scope": "RNA; 5\u2032 UTR application", "description": "A latent diffusion model evaluated on RNA generation and a 5\u2032 UTR task.", "caveat": "The cited 5\u2032 UTR experiment does not establish performance on synonymous CDS design.", "url": "https://arxiv.org/abs/2409.09828"}, {"name": "LinearDesign", "family": "Structure-aware search", "scope": "CDS", "description": "A search method that jointly considers codon preference and predicted RNA folding energy.", "caveat": "A favorable folding score alone cannot establish protein output in a given assay.", "url": "https://www.nature.com/articles/s41586-023-06127-z"}, {"name": "RiboTree", "family": "Structure-aware search", "scope": "Synonymous RNA designs", "description": "Searches synonymous sequence space using a structure-related degradation objective.", "caveat": "Keep modeled susceptibility, solution degradation and intracellular expression separate.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7457604/"}, {"name": "mRNArchitect", "family": "Design workbench", "scope": "Transcript assembly and constraints", "description": "A DNA Chisel-based toolkit combining transcript assembly and multiple design criteria.", "caveat": "The selected constraints and embedded algorithm define the run being compared.", "url": "https://doi.org/10.1101/2024.12.03.626696"}, {"name": "myRNA (myNEO)", "family": "Vendor platform", "scope": "Codon optimization", "description": "myNEO describes myRNA as its codon optimization product.", "caveat": "Product documentation establishes scope. Independent head-to-head evidence is a separate question.", "url": "https://www.myneotx.com/solutions/myrna"}, {"name": "CAI", "family": "Reference metric", "scope": "CDS relative to a reference set", "description": "Codon adaptation index summarizes relative usage against a specified reference population.", "caveat": "Report the reference and zero-count convention. A CAI value is not an expression measurement.", "url": "https://doi.org/10.1093/nar/15.3.1281"}, {"name": "CUSTOM", "family": "Usage-based search", "scope": "Tissue-associated CDS usage", "description": "A named method informed by tissue differences in protein-to-mRNA ratios.", "caveat": "CUSTOM and a user-supplied codon table should have different method identifiers.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9951436/"}, {"name": "TriLink mRNAbuilder", "family": "Vendor platform", "scope": "CDS and UTR options", "description": "TriLink describes a vendor workbench powered by Officinae Bio.", "caveat": "Record the product, date and options before comparing vendor results.", "url": "https://www.trilinkbiotech.com/mrnabuilder-tool"}, {"name": "GenScript GenSmart", "family": "Vendor platform", "scope": "Host-referenced coding sequence", "description": "GenScript offers GenSmart as a proprietary codon optimization tool.", "caveat": "A paper naming GenScript alone does not establish the product version or settings.", "url": "https://www.genscript.com/tools/gensmart-codon-optimization"}, {"name": "CodonTransformer", "family": "Generative model", "scope": "Host-conditioned CDS", "description": "A multispecies transformer learns organism-conditioned codon use.", "caveat": "Sequence similarity to host genes measures a different outcome from measured translation.", "url": "https://www.nature.com/articles/s41467-025-58588-7"}, {"name": "simple-codon-optimizer", "family": "Usage-based search", "scope": "CDS", "description": "The frequency-based CDS option included in VaxLab.", "caveat": "A transparent usage baseline provides a useful comparator when its reference table is recorded.", "url": "https://www.nature.com/articles/s12276-026-01637-y"}, {"name": "Manual highlighted profile", "family": "Curated preference", "scope": "One DNA codon per amino acid plus stop", "description": "Transcription of the yellow choices in IMG_4153.jpeg.", "caveat": "These are discrete choices. No host frequencies, evidence weights or expression measurements were provided.", "url": null}], "contexts": [{"locator": "Leppek et al. / Figure 4a", "a": "LinearDesign", "b": null, "context": "Both UTRs matched", "scope": "CDS comparison", "endpoint": "NanoLuc reporter output at 24 h", "observation": "The authors report about twice the reporter yield for LinearDesign-1 relative to the Nluc start control in one matched-UTR comparison.", "utr": "Both arms used the same pair of beta-globin UTRs.", "interpretation": "This is a specific reporter, control and time point. It does not establish a ranking across methods.", "url": "https://www.nature.com/articles/s41467-022-28776-w#Fig4"}, {"locator": "Zhang et al. / Fig. 2F", "context": "Identities unverified", "a": "GEMORNA", "b": "LinearDesign", "scope": "CDS comparison", "endpoint": "Fluc2P reporter activity at 48 h", "observation": "Four GEMORNA CDS designs were compared with five controls including LinearDesign. The reported 4.8-fold comparison is against pGL4.11; it is not a ratio against LinearDesign.", "utr": "The two UTR identities have not been transcribed in this record.", "interpretation": "Read arm-level estimates and uncertainty before assigning a pairwise effect.", "url": "https://doi.org/10.1126/science.adr8470"}, {"locator": "Zhang et al. / Fig. 2G", "context": "Identities unverified", "a": "GEMORNA", "b": "LinearDesign", "scope": "CDS comparison", "endpoint": "Reporter activity ratio, 48 h / 24 h", "observation": "Persistence of a destabilized reporter was used as an indirect readout of RNA stability.", "utr": "The two UTR identities have not been transcribed in this record.", "interpretation": "Keep the activity ratio separate from a directly measured RNA half-life.", "url": "https://doi.org/10.1126/science.adr8470"}, {"locator": "Zhang et al. / Fig. 3H\u2013J", "context": "UTR pair varied", "a": "GEMORNA", "b": null, "scope": "UTR comparison", "endpoint": "Fluc2P reporter expression", "observation": "The authors varied 5\u2032 and 3\u2032 UTR pairs while holding a reporter CDS fixed.", "utr": "Both flanking regions varied in the panel; the CDS was held fixed within each reporter experiment.", "interpretation": "This panel tests UTR context and cannot decide between CDS algorithms.", "url": "https://doi.org/10.1126/science.adr8470"}, {"locator": "Zhang et al. / full-length reporter comparison", "context": "Multiple regions varied", "a": "GEMORNA", "b": null, "scope": "Full transcript", "endpoint": "Firefly luciferase expression in vitro", "observation": "The authors report an increase of up to 41-fold over their optimized benchmark for a complete transcript.", "utr": "Both CDS and UTR design contributed to the contrast.", "interpretation": "A maximum for a complete transcript cannot be attributed to codon choice alone.", "url": "https://doi.org/10.1126/science.adr8470"}, {"locator": "Zhang et al. / mRNA2vec Table 2", "context": "Benchmark datasets", "a": "mRNA2vec", "b": null, "scope": "Prediction benchmark", "endpoint": "Spearman rank correlation", "observation": "The table evaluates prediction performance on 5\u2032 UTR and CDS tasks.", "utr": "UTR and CDS tasks are distinct datasets in this benchmark.", "interpretation": "A rank correlation evaluates prediction, not a reporter fold change.", "url": "https://ojs.aaai.org/index.php/AAAI/article/view/32092"}], "codons": {"I": "ATC", "L": "CTG", "V": "GTG", "F": "TTC", "M": "ATG", "C": "TGC", "A": "GCC", "G": "GGC", "P": "CCC", "T": "ACC", "S": "TCC", "Y": "TAC", "W": "TGG", "Q": "CAG", "N": "AAC", "H": "CAC", "E": "GAG", "D": "GAC", "K": "AAG", "R": "CGC", "Stop": "TAA"}}</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+function link(url){const a=el("a","Source ↗");a.href=url;a.target="_blank";a.rel="noreferrer";return a}
+function options(box,items){for(const item of items)box.add(new Option(item,item))}
+function methodCard(m){const a=el("article","");for(const line of [m.name,m.family+" / "+m.scope,m.description,m.caveat])a.append(el("p",line));if(m.url)a.append(link(m.url));return a}
+function rowCard(r){
+ const c=el("article","");for(const s of [r.locator,r.scope+" / "+r.endpoint,r.observation,"UTR context / "+r.utr,r.interpretation])c.append(el("p",s));
+ c.append(link(r.url));return c
+}
+const names=data.methods.map(m=>m.name);
+options($("left"),names);options($("right"),names);$("right").value="LinearDesign";
+function compare(){
+ const names=[$("left").value,$("right").value];
+ $("cards").replaceChildren(...names.map(name=>methodCard(data.methods.find(m=>m.name===name))));
+ const out=$("judgment");out.replaceChildren();
+ if(names[0]===names[1]){out.append(el("p","Choose two different methods."));return}
+ const paired=data.contexts.filter(r=>r.b&&names.includes(r.a)&&names.includes(r.b));
+ if(!paired.length){out.append(el("p","No direct comparison indexed for this pair. The catalog cannot establish a winner."));return}
+ out.append(el("p","Published head-to-head evidence / "+paired.length+" record(s). Multiple endpoints from one experiment share the same observations."));
+ for(const r of paired)out.append(rowCard(r));
+ out.append(el("p","Pairwise advantage remains unquantified here. The recorded results do not establish a generally superior method."));
+}
+$("left").onchange=$("right").onchange=compare;compare();
+for(const [box,key] of [["contrast","scope"],["contexts","context"]])options($(box),["All",...new Set(data.contexts.map(r=>r[key]))]);
+function filter(){
+ const records=data.contexts.filter(r=>($("contrast").value==="All"||r.scope===$("contrast").value)&&($("contexts").value==="All"||r.context===$("contexts").value));
+ $("count").textContent=records.length+" matching evidence records";$("studies").replaceChildren(...records.map(rowCard))
+}
+$("contexts").onchange=$("contrast").onchange=filter;filter();
+for(const [aa,triplet] of Object.entries(data.codons)){const row=el("tr","");for(const value of [aa,triplet,triplet.replaceAll("T","U")])row.append(el("td",value));$("codons").append(row)}
+const panes=["candidates","compare","evidence","profile","qc"];
+for(const btn of document.querySelectorAll("[data-pane]"))btn.onclick=()=>{for(const p of panes)$(p).hidden=p!==btn.dataset.pane;for(const b of document.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b===btn))};
+const motifs={NotI:"GCGGCCGC",BspQI:"GCTCTTC",BsaI:"GGTCTC"};
+const regions=[["u5","5′ UTR"],["cds","CDS"],["u3","3′ UTR"]];
+function scan(parts){
+ const clean=parts.map(([name,value])=>[name,value.toUpperCase().replace(/\s/g,"")]);
+ for(const [label,value] of clean)if(/[^ACGT]/.test(value))throw Error(label+" contains an ambiguous or non-DNA character. Use A, C, G and T.");
+ if(!clean.some(([,s])=>s))throw Error("Enter at least one region.");
+ const hits=[];let base=0;
+ let blocks=[clean.filter(([,s])=>s)];
+ if(!clean[1][1]&&clean[0][1]&&clean[2][1])blocks=[[clean[0]],[clean[2]]];
+ for(const block of blocks){
+  let end=0;const spans=block.map(([name,s])=>{const start=end;end+=s.length;return {name,start,end}});
+  const dna=block.map(p=>p[1]).join("");
+  for(const [enzyme,site] of Object.entries(motifs)){
+   const rev=[...site].reverse().map(c=>({A:"T",T:"A",C:"G",G:"C"})[c]).join("");
+   const patterns=site===rev?[[site,"±"]]:[[site,"+"],[rev,"−"]];
+   for(const [motif,strand] of patterns){
+    for(let i=dna.indexOf(motif);i!==-1;i=dna.indexOf(motif,i+1)){
+     const where=spans.filter(s=>s.start<i+motif.length&&s.end>i).map(s=>s.name).join(" / ");
+     hits.push({enzyme,strand,start:base+i+1,end:base+i+motif.length,where});
+    }
+   }
+  }
+  base+=dna.length;
+ }
+ return {hits:hits.sort((a,b)=>a.start-b.start),length:base,split:blocks.length>1};
+}
+function clearResult(){ $("qcstatus").textContent="";$("hits").replaceChildren() }
+for(const [id] of regions)$(id).oninput=clearResult;
+$("check").onclick=()=>{clearResult();try{
+ const r=scan(regions.map(([id,label])=>[label,$(id).value]));
+ $("qcstatus").textContent=r.hits.length+" recognition site(s) in "+r.length+" entered bases."+(r.split?" Coordinates count supplied bases only; no join across the missing CDS was tested.":"");
+ for(const h of r.hits)$("hits").append(el("p",h.enzyme+" / "+h.start+"–"+h.end+" / "+h.strand+" / "+h.where))
+}catch(e){$("qcstatus").textContent=e.message}};
+$("clear").onclick=()=>{for(const [id] of regions)$(id).value="";clearResult()};
+/* Read-only inspection of user-supplied candidate records, standard genetic code. */
+const codonFamilies = {
+  F: "TTT TTC", L: "TTA TTG CTT CTC CTA CTG", I: "ATT ATC ATA", M: "ATG",
+  V: "GTT GTC GTA GTG", S: "TCT TCC TCA TCG AGT AGC", P: "CCT CCC CCA CCG",
+  T: "ACT ACC ACA ACG", A: "GCT GCC GCA GCG", Y: "TAT TAC", "*": "TAA TAG TGA",
+  H: "CAT CAC", Q: "CAA CAG", N: "AAT AAC", K: "AAA AAG", D: "GAT GAC",
+  E: "GAA GAG", C: "TGT TGC", W: "TGG", R: "CGT CGC CGA CGG AGA AGG",
+  G: "GGT GGC GGA GGG",
+};
+const translation = Object.fromEntries(Object.entries(codonFamilies).flatMap(
+  ([aa, codons]) => codons.split(" ").map(codon => [codon, aa])
+));
+
+function nucleotideText(text, field) {
+  const compact = text.toUpperCase().replace(/\s/g, "");
+  if (/[^ACGTU]/.test(compact) || (compact.includes("T") && compact.includes("U"))) {
+    throw Error(field + " must contain unambiguous DNA or RNA.");
+  }
+  return compact.replaceAll("U", "T");
+}
+
+function parseCandidateFile(text) {
+  const records = [];
+  const names = new Set();
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.startsWith(">")) {
+      const name = line.slice(1).trim();
+      if (!name || names.has(name)) throw Error("Give each FASTA record a distinct, nonempty header.");
+      names.add(name);
+      records.push({name, sequence: []});
+    } else {
+      if (!records.length) throw Error("Start each FASTA record with >method and version.");
+      records.at(-1).sequence.push(line);
+    }
+  }
+  if (!records.length) throw Error("Paste one or more existing candidate records.");
+  return records;
+}
+
+function reviewRecord(record, protein, full, u5, u3) {
+  let cds = nucleotideText(record.sequence.join(""), record.name);
+  if (full) {
+    if (!cds.startsWith(u5) || !cds.endsWith(u3) || cds.length <= u5.length + u3.length) {
+      throw Error("The supplied boundaries do not match both expected UTRs around a nonempty CDS.");
+    }
+    cds = cds.slice(u5.length, cds.length - u3.length);
+  }
+  if (!cds.length || cds.length % 3) throw Error("The CDS must consist of complete triplets.");
+  const codons = cds.match(/.../g);
+  const last = codons.at(-1);
+  const stop = translation[last] === "*" ? codons.pop() : null;
+  const aa = codons.map(c => translation[c]).join("");
+  if (aa.includes("*")) throw Error("Internal stop at residue " + (aa.indexOf("*") + 1) + ".");
+  if (aa.length !== protein.length) throw Error("Translation length " + aa.length + "; expected " + protein.length + ".");
+  const diff = codons.findIndex((c, i) => translation[c] !== protein[i]);
+  if (diff >= 0) throw Error("Protein mismatch at residue " + (diff + 1) + ".");
+  let matched = 0, count = 0;
+  codons.forEach((c, i) => {
+    const residue = protein[i];
+    if (residue === "M" || residue === "W") return;
+    count++;
+    if (data.codons[residue] === c) matched++;
+  });
+  return {name: record.name, matched, count, stop};
+}
+
+function reviewCandidates() {
+  const result = $("candidate-output");
+  result.replaceChildren();
+  try {
+    const protein = $("expected-aa").value.toUpperCase().replace(/\s/g, "").replace(/\*$/, "");
+    if (!/^[ACDEFGHIKLMNPQRSTVWY]+$/.test(protein)) throw Error("Enter a reference protein in the standard one-letter alphabet.");
+    const u5 = nucleotideText($("expected-u5").value, "5′ UTR");
+    const u3 = nucleotideText($("expected-u3").value, "3′ UTR");
+    const full = $("record-type").value === "transcript";
+    if (full && !(u5 && u3)) throw Error("For transcript records, enter both expected UTRs.");
+    const records = parseCandidateFile($("candidate-fasta").value);
+    const valid = [];
+    for (const record of records) {
+      const card = el("article", "");
+      card.append(el("p", record.name));
+      try {
+        const row = reviewRecord(record, protein, full, u5, u3);
+        valid.push(row);
+        card.append(el("p", "Protein translation matches / " + protein.length + " residues"));
+        card.append(el("p", "Yellow-table matches / " + row.matched + " of " + row.count + " positions with synonymous alternatives"));
+        card.append(el("p", "Terminal stop / " + (row.stop ? row.stop + (row.stop === data.codons.Stop ? " (matches profile)" : " (alternate stop)") : "absent")));
+        card.append(el("p", full ? "Both submitted UTRs match the transcript ends exactly." :
+          "CDS-only record. Expected UTRs supplied: " + Number(Boolean(u5) + Boolean(u3)) + " of 2. Flanks are unverified."));
+      } catch (err) {
+        card.append(el("p", "Excluded / " + err.message));
+      }
+      result.append(card);
+    }
+    let summary = "Two protein-matching records are needed for a comparison.";
+    if (valid.length >= 2 && valid[0].count === 0) {
+      summary = "The protein has no positions with synonymous alternatives. The table cannot distinguish these candidates.";
+    } else if (valid.length >= 2) {
+      const high = Math.max(...valid.map(row => row.matched));
+      const winners = valid.filter(row => row.matched === high);
+      summary = (winners.length === 1 ? "Closest to your yellow table: " : "Tied for closest to your yellow table: ") +
+        winners.map(row => row.name).join(", ") + " / " + high + " of " + valid[0].count +
+        " eligible positions. Expression and stability require separate evidence.";
+    }
+    result.prepend(el("p", summary));
+  } catch (err) {
+    result.textContent = err.message;
+  }
+}
+$("review-existing").onclick = reviewCandidates;
+for (const id of ["expected-aa","expected-u5","expected-u3","record-type","candidate-fasta"]) {
+  $(id).addEventListener("input", () => $("candidate-output").replaceChildren());
+}
+
+</script></body></html>

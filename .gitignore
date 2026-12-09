@@ -1,0 +1,6 @@
+__pycache__/
+.private/
+*.fa
+*.fna
+*.fasta
+*.faa

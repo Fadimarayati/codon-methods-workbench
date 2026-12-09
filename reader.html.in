@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Triloom / Codon methods workbench</title>
+<style>
+*{box-sizing:border-box;font:normal 14px/1.55 ui-monospace,Consolas,monospace}body{margin:auto;max-width:1100px;padding:24px;background:#f3f5ee;color:#22332c}
+header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between;border-bottom:1px solid #95a498;margin-bottom:12px}
+button,select,input,textarea{max-width:100%;background:#fbfcf7;color:inherit;border:1px solid #87998a;padding:6px}button{cursor:pointer}button[aria-pressed=true]{background:#204c39;color:white}
+article,fieldset{min-width:0;margin:12px 0;border:1px solid #bbc6b8;padding:14px;background:#fafbf5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px}textarea{width:100%;min-height:5em}h1,h2,h3{margin:12px 0}p{margin:.55em 0}a{color:#285c44}.row select{width:100%}td,th{text-align:left;padding:4px 18px 4px 0}details{margin:8px 0}
+summary{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #277157} [hidden]{display:none!important} @media(max-width:640px){body{padding:12px}.grid{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><h1>Triloom / Codon methods workbench</h1><span>Private · offline</span></header>
+<nav aria-label="Sections"><button data-pane="candidates" aria-pressed="true">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
+<section id="candidates">
+<p>Compare existing method exports against your protein and yellow codon table. Inputs stay in this browser tab.</p>
+<label>Reference protein · one-letter amino acids<textarea id="expected-aa" spellcheck="false" autocomplete="off"></textarea></label>
+<div class="grid"><label>Expected 5′ UTR · DNA or RNA<textarea id="expected-u5" spellcheck="false" autocomplete="off"></textarea></label><label>Expected 3′ UTR · DNA or RNA<textarea id="expected-u3" spellcheck="false" autocomplete="off"></textarea></label></div>
+<label>Contents of each record<select id="record-type"><option value="cds">CDS only</option><option value="transcript">Full transcript with both expected UTRs</option></select></label>
+<p>Use the same record type for every entry. For full transcripts, enter the exact flanks represented in the export, including any tail represented in the 3′ flank.</p>
+<label>Candidate exports · FASTA<textarea id="candidate-fasta" rows="7" spellcheck="false" autocomplete="off" placeholder="Give each record its own &gt;method and version header."></textarea></label>
+<p><button id="review-existing">Compare existing records</button></p><div id="candidate-output" aria-live="polite"></div>
+</section>
+<section id="compare" hidden><p>Select two methods to compare their scope and check for a published head-to-head result in the indexed evidence.</p><div class="grid"><label>Method A<select id="left"></select></label><label>Method B<select id="right"></select></label></div><div class="grid" id="cards"></div><article id="judgment" aria-live="polite"></article>
+<details><summary>VaxLab comparison</summary><p>VaxLab integrates simple-codon-optimizer, CUSTOM, LinearDesign and CodonBERT as CDS options. Its UTR tooling is a separate component. This reader indexes what published experiments can establish about those methods.</p><a href="https://doi.org/10.1038/s12276-026-01637-y" target="_blank" rel="noreferrer">Kim et al. / VaxLab</a></details></section>
+<section id="evidence" hidden><p>Filter by experimental contrast. The UTR field describes the comparison in the source.</p><div class="row"><label>Study contrast<select id="contrast"></select></label><label>UTR context<select id="contexts"></select></label></div><p id="count" role="status"></p><div id="studies"></div></section>
+<section id="profile" hidden><p>IMG_4153.jpeg / yellow-highlighted DNA codons / standard genetic code</p><p>The reference records one choice for each amino acid and one stop. A host-frequency CAI would require a separate reference distribution.</p><table><thead><tr><th scope="col">Residue</th><th scope="col">DNA</th><th scope="col">RNA</th></tr></thead><tbody id="codons"></tbody></table></section>
+<section id="qc" hidden><p>Inspect an existing linear template interval for NotI, BspQI and BsaI recognition sites. Enter the sense-strand DNA of the transcribed interval in its original orientation. Each input is optional; an omitted region is outside the scan.</p>
+<label>5′ UTR DNA<textarea id="u5" spellcheck="false"></textarea></label><label>CDS DNA<textarea id="cds" spellcheck="false"></textarea></label><label>3′ UTR DNA<textarea id="u3" spellcheck="false"></textarea></label><p><button id="check">Check entered interval</button> <button id="clear">Clear</button></p><p id="qcstatus" role="status"></p><div id="hits"></div><p>Coordinates identify recognition motifs, in 1-based inclusive positions on the entered interval. Intended vector linearization sites outside this interval are outside the check. With only the flanks entered and CDS omitted, the flanks are checked separately.</p><a href="https://www.neb.com/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities" target="_blank" rel="noreferrer">NEB / recognition specificities</a></section>
+<script type="application/json" id="data">__CATALOG__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+function link(url){const a=el("a","Source ↗");a.href=url;a.target="_blank";a.rel="noreferrer";return a}
+function options(box,items){for(const item of items)box.add(new Option(item,item))}
+function methodCard(m){const a=el("article","");for(const line of [m.name,m.family+" / "+m.scope,m.description,m.caveat])a.append(el("p",line));if(m.url)a.append(link(m.url));return a}
+function rowCard(r){
+ const c=el("article","");for(const s of [r.locator,r.scope+" / "+r.endpoint,r.observation,"UTR context / "+r.utr,r.interpretation])c.append(el("p",s));
+ c.append(link(r.url));return c
+}
+const names=data.methods.map(m=>m.name);
+options($("left"),names);options($("right"),names);$("right").value="LinearDesign";
+function compare(){
+ const names=[$("left").value,$("right").value];
+ $("cards").replaceChildren(...names.map(name=>methodCard(data.methods.find(m=>m.name===name))));
+ const out=$("judgment");out.replaceChildren();
+ if(names[0]===names[1]){out.append(el("p","Choose two different methods."));return}
+ const paired=data.contexts.filter(r=>r.b&&names.includes(r.a)&&names.includes(r.b));
+ if(!paired.length){out.append(el("p","No direct comparison indexed for this pair. The catalog cannot establish a winner."));return}
+ out.append(el("p","Published head-to-head evidence / "+paired.length+" record(s). Multiple endpoints from one experiment share the same observations."));
+ for(const r of paired)out.append(rowCard(r));
+ out.append(el("p","Pairwise advantage remains unquantified here. The recorded results do not establish a generally superior method."));
+}
+$("left").onchange=$("right").onchange=compare;compare();
+for(const [box,key] of [["contrast","scope"],["contexts","context"]])options($(box),["All",...new Set(data.contexts.map(r=>r[key]))]);
+function filter(){
+ const records=data.contexts.filter(r=>($("contrast").value==="All"||r.scope===$("contrast").value)&&($("contexts").value==="All"||r.context===$("contexts").value));
+ $("count").textContent=records.length+" matching evidence records";$("studies").replaceChildren(...records.map(rowCard))
+}
+$("contexts").onchange=$("contrast").onchange=filter;filter();
+for(const [aa,triplet] of Object.entries(data.codons)){const row=el("tr","");for(const value of [aa,triplet,triplet.replaceAll("T","U")])row.append(el("td",value));$("codons").append(row)}
+const panes=["candidates","compare","evidence","profile","qc"];
+for(const btn of document.querySelectorAll("[data-pane]"))btn.onclick=()=>{for(const p of panes)$(p).hidden=p!==btn.dataset.pane;for(const b of document.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b===btn))};
+const motifs={NotI:"GCGGCCGC",BspQI:"GCTCTTC",BsaI:"GGTCTC"};
+const regions=[["u5","5′ UTR"],["cds","CDS"],["u3","3′ UTR"]];
+function scan(parts){
+ const clean=parts.map(([name,value])=>[name,value.toUpperCase().replace(/\s/g,"")]);
+ for(const [label,value] of clean)if(/[^ACGT]/.test(value))throw Error(label+" contains an ambiguous or non-DNA character. Use A, C, G and T.");
+ if(!clean.some(([,s])=>s))throw Error("Enter at least one region.");
+ const hits=[];let base=0;
+ let blocks=[clean.filter(([,s])=>s)];
+ if(!clean[1][1]&&clean[0][1]&&clean[2][1])blocks=[[clean[0]],[clean[2]]];
+ for(const block of blocks){
+  let end=0;const spans=block.map(([name,s])=>{const start=end;end+=s.length;return {name,start,end}});
+  const dna=block.map(p=>p[1]).join("");
+  for(const [enzyme,site] of Object.entries(motifs)){
+   const rev=[...site].reverse().map(c=>({A:"T",T:"A",C:"G",G:"C"})[c]).join("");
+   const patterns=site===rev?[[site,"±"]]:[[site,"+"],[rev,"−"]];
+   for(const [motif,strand] of patterns){
+    for(let i=dna.indexOf(motif);i!==-1;i=dna.indexOf(motif,i+1)){
+     const where=spans.filter(s=>s.start<i+motif.length&&s.end>i).map(s=>s.name).join(" / ");
+     hits.push({enzyme,strand,start:base+i+1,end:base+i+motif.length,where});
+    }
+   }
+  }
+  base+=dna.length;
+ }
+ return {hits:hits.sort((a,b)=>a.start-b.start),length:base,split:blocks.length>1};
+}
+function clearResult(){ $("qcstatus").textContent="";$("hits").replaceChildren() }
+for(const [id] of regions)$(id).oninput=clearResult;
+$("check").onclick=()=>{clearResult();try{
+ const r=scan(regions.map(([id,label])=>[label,$(id).value]));
+ $("qcstatus").textContent=r.hits.length+" recognition site(s) in "+r.length+" entered bases."+(r.split?" Coordinates count supplied bases only; no join across the missing CDS was tested.":"");
+ for(const h of r.hits)$("hits").append(el("p",h.enzyme+" / "+h.start+"–"+h.end+" / "+h.strand+" / "+h.where))
+}catch(e){$("qcstatus").textContent=e.message}};
+$("clear").onclick=()=>{for(const [id] of regions)$(id).value="";clearResult()};
+__REVIEW_JS__
+</script></body></html>
