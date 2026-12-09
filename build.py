@@ -16,7 +16,17 @@ def build():
     template = (ROOT / "reader.html.in").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     review = (ROOT / "candidate-review.js").read_text(encoding="utf-8")
-    (ROOT / "index.html").write_text(template.replace("__CATALOG__", payload).replace("__REVIEW_JS__", review), encoding="utf-8")
+    reporters = json.loads((ROOT / "reporter-data.json").read_text(encoding="utf-8"))
+    if set(reporters) != {"gfp", "luc"}:
+        raise ValueError("Expected two fixed reporter records")
+    for reporter in reporters.values():
+        for group in reporter["groups"]:
+            if group["yellow"] != data["codons"][group["aa"]]:
+                raise ValueError("Reporter scores require the original yellow reference")
+    benchmark = (ROOT / "reporter.js").read_text(encoding="utf-8")
+    benchmark = benchmark.replace("__REPORTERS__", json.dumps(reporters).replace("<", "\\u003c"))
+    page = template.replace("__CATALOG__", payload).replace("__REVIEW_JS__", review)
+    (ROOT / "index.html").write_text(page.replace("__REPORTER_JS__", benchmark), encoding="utf-8")
 
 
 if __name__ == "__main__":

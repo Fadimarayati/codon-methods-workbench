@@ -11,8 +11,17 @@ label{display:grid;gap:4px}textarea{width:100%;min-height:5em}h1,h2,h3{margin:12
 summary{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #277157} [hidden]{display:none!important} @media(max-width:640px){body{padding:12px}.grid{grid-template-columns:1fr;gap:0}}
 </style></head><body>
 <header><h1>Triloom / Codon methods workbench</h1><span>Private · offline</span></header>
-<nav aria-label="Sections"><button data-pane="candidates" aria-pressed="true">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
-<section id="candidates">
+<nav aria-label="Sections"><button data-pane="reporters" aria-pressed="true">Reporter benchmark</button><button data-pane="candidates">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
+<section id="reporters">
+<p>Which codon choices agree with your yellow table? Compare two published strategies on a fixed reporter.</p>
+<div class="row"><label>Reporter<select id="bench-reporter"><option value="gfp">Jellyfish GFP · P42212</option><option value="luc">Firefly luciferase · P08659</option></select></label>
+<label>Random seed<input id="bench-seed" type="number" value="7103" min="0" max="4294967295" step="1"></label>
+<button id="bench-run">Run reporter comparison</button></div>
+<div id="bench-result" aria-live="polite"></div>
+<details><summary>What runs here?</summary><p>The browser computes yellow-table agreement under the deterministic and frequency-weighted rules of simple-codon-optimizer. It uses the reporter’s residue counts and a human codon-usage table. The weighted rule samples matches directly, which preserves the score distribution. Its random stream is specific to this app.</p><p>For CUSTOM, the authors’ Python package generated and evaluated eight candidates per reporter in a fixed kidney run. Clicking Run recomputes the published ranking from those saved metrics. The pool and folding calculations are fixed. All reference outputs were checked for exact translation. Both comparisons cover the CDS only.</p>
+<p><a href="REPORTERS.txt">Versions, reference data and run settings</a></p></details>
+</section>
+<section id="candidates" hidden>
 <p>Compare existing method exports against your protein and yellow codon table. Inputs stay in this browser tab.</p>
 <label>Reference protein · one-letter amino acids<textarea id="expected-aa" spellcheck="false" autocomplete="off"></textarea></label>
 <div class="grid"><label>Expected 5′ UTR · DNA or RNA<textarea id="expected-u5" spellcheck="false" autocomplete="off"></textarea></label><label>Expected 3′ UTR · DNA or RNA<textarea id="expected-u3" spellcheck="false" autocomplete="off"></textarea></label></div>
@@ -61,7 +70,7 @@ function filter(){
 }
 $("contexts").onchange=$("contrast").onchange=filter;filter();
 for(const [aa,triplet] of Object.entries(data.codons)){const row=el("tr","");for(const value of [aa,triplet,triplet.replaceAll("T","U")])row.append(el("td",value));$("codons").append(row)}
-const panes=["candidates","compare","evidence","profile","qc"];
+const panes=["reporters","candidates","compare","evidence","profile","qc"];
 for(const btn of document.querySelectorAll("[data-pane]"))btn.onclick=()=>{for(const p of panes)$(p).hidden=p!==btn.dataset.pane;for(const b of document.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b===btn))};
 const motifs={NotI:"GCGGCCGC",BspQI:"GCTCTTC",BsaI:"GGTCTC"};
 const regions=[["u5","5′ UTR"],["cds","CDS"],["u3","3′ UTR"]];
@@ -98,4 +107,5 @@ $("check").onclick=()=>{clearResult();try{
 }catch(e){$("qcstatus").textContent=e.message}};
 $("clear").onclick=()=>{for(const [id] of regions)$(id).value="";clearResult()};
 __REVIEW_JS__
+__REPORTER_JS__
 </script></body></html>

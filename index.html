@@ -11,8 +11,17 @@ label{display:grid;gap:4px}textarea{width:100%;min-height:5em}h1,h2,h3{margin:12
 summary{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #277157} [hidden]{display:none!important} @media(max-width:640px){body{padding:12px}.grid{grid-template-columns:1fr;gap:0}}
 </style></head><body>
 <header><h1>Triloom / Codon methods workbench</h1><span>Private · offline</span></header>
-<nav aria-label="Sections"><button data-pane="candidates" aria-pressed="true">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
-<section id="candidates">
+<nav aria-label="Sections"><button data-pane="reporters" aria-pressed="true">Reporter benchmark</button><button data-pane="candidates">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
+<section id="reporters">
+<p>Which codon choices agree with your yellow table? Compare two published strategies on a fixed reporter.</p>
+<div class="row"><label>Reporter<select id="bench-reporter"><option value="gfp">Jellyfish GFP · P42212</option><option value="luc">Firefly luciferase · P08659</option></select></label>
+<label>Random seed<input id="bench-seed" type="number" value="7103" min="0" max="4294967295" step="1"></label>
+<button id="bench-run">Run reporter comparison</button></div>
+<div id="bench-result" aria-live="polite"></div>
+<details><summary>What runs here?</summary><p>The browser computes yellow-table agreement under the deterministic and frequency-weighted rules of simple-codon-optimizer. It uses the reporter’s residue counts and a human codon-usage table. The weighted rule samples matches directly, which preserves the score distribution. Its random stream is specific to this app.</p><p>For CUSTOM, the authors’ Python package generated and evaluated eight candidates per reporter in a fixed kidney run. Clicking Run recomputes the published ranking from those saved metrics. The pool and folding calculations are fixed. All reference outputs were checked for exact translation. Both comparisons cover the CDS only.</p>
+<p><a href="REPORTERS.txt">Versions, reference data and run settings</a></p></details>
+</section>
+<section id="candidates" hidden>
 <p>Compare existing method exports against your protein and yellow codon table. Inputs stay in this browser tab.</p>
 <label>Reference protein · one-letter amino acids<textarea id="expected-aa" spellcheck="false" autocomplete="off"></textarea></label>
 <div class="grid"><label>Expected 5′ UTR · DNA or RNA<textarea id="expected-u5" spellcheck="false" autocomplete="off"></textarea></label><label>Expected 3′ UTR · DNA or RNA<textarea id="expected-u3" spellcheck="false" autocomplete="off"></textarea></label></div>
@@ -61,7 +70,7 @@ function filter(){
 }
 $("contexts").onchange=$("contrast").onchange=filter;filter();
 for(const [aa,triplet] of Object.entries(data.codons)){const row=el("tr","");for(const value of [aa,triplet,triplet.replaceAll("T","U")])row.append(el("td",value));$("codons").append(row)}
-const panes=["candidates","compare","evidence","profile","qc"];
+const panes=["reporters","candidates","compare","evidence","profile","qc"];
 for(const btn of document.querySelectorAll("[data-pane]"))btn.onclick=()=>{for(const p of panes)$(p).hidden=p!==btn.dataset.pane;for(const b of document.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b===btn))};
 const motifs={NotI:"GCGGCCGC",BspQI:"GCTCTTC",BsaI:"GGTCTC"};
 const regions=[["u5","5′ UTR"],["cds","CDS"],["u3","3′ UTR"]];
@@ -211,6 +220,126 @@ function reviewCandidates() {
 $("review-existing").onclick = reviewCandidates;
 for (const id of ["expected-aa","expected-u5","expected-u3","record-type","candidate-fasta"]) {
   $(id).addEventListener("input", () => $("candidate-output").replaceChildren());
+}
+
+const reporterArchive = {"gfp": {"accession": "P42212", "length": 238, "protein_sha256": "44f2688342a00e4b01e82be5e655b26499f981515d5da9a6076315627355b403", "groups": [{"aa": "A", "n": 8, "yellow": "GCC", "modal": "GCC", "favorable": 1127679, "total": 2820741}, {"aa": "C", "n": 2, "yellow": "TGC", "modal": "TGC", "favorable": 513028, "total": 943339}, {"aa": "D", "n": 18, "yellow": "GAC", "modal": "GAC", "favorable": 1020595, "total": 1906024}, {"aa": "E", "n": 16, "yellow": "GAG", "modal": "GAG", "favorable": 1609975, "total": 2787607}, {"aa": "F", "n": 13, "yellow": "TTC", "modal": "TTC", "favorable": 824692, "total": 1538990}, {"aa": "G", "n": 22, "yellow": "GGC", "modal": "GGC", "favorable": 903565, "total": 2680332}, {"aa": "H", "n": 10, "yellow": "CAC", "modal": "CAC", "favorable": 613713, "total": 1055424}, {"aa": "I", "n": 12, "yellow": "ATC", "modal": "ATC", "favorable": 846466, "total": 1801504}, {"aa": "K", "n": 20, "yellow": "AAG", "modal": "AAG", "favorable": 1295568, "total": 2289189}, {"aa": "L", "n": 19, "yellow": "CTG", "modal": "CTG", "favorable": 1611801, "total": 4073274}, {"aa": "N", "n": 13, "yellow": "AAC", "modal": "AAC", "favorable": 776603, "total": 1466304}, {"aa": "P", "n": 10, "yellow": "CCC", "modal": "CCC", "favorable": 804620, "total": 2487461}, {"aa": "Q", "n": 8, "yellow": "CAG", "modal": "CAG", "favorable": 1391973, "total": 1893884}, {"aa": "R", "n": 6, "yellow": "CGC", "modal": "AGA", "favorable": 423516, "total": 2304515}, {"aa": "S", "n": 11, "yellow": "TCC", "modal": "AGC", "favorable": 718892, "total": 3298282}, {"aa": "T", "n": 15, "yellow": "ACC", "modal": "ACC", "favorable": 768147, "total": 2162384}, {"aa": "V", "n": 17, "yellow": "GTG", "modal": "GTG", "favorable": 1143534, "total": 2467991}, {"aa": "Y", "n": 11, "yellow": "TAC", "modal": "TAC", "favorable": 622407, "total": 1118106}], "candidates": [{"id": 1, "matches": 137, "metrics": [-6.659527545768445, 0.8354925365108615, -0.08432475274809736, 55.83143958975248], "cds_sha256": "8681595d06922d16cd27bf60a1f13ccd226bd1cb23fe0c0b766d44c0237c8b43"}, {"id": 2, "matches": 147, "metrics": [-7.565196864623723, 0.8536174463883408, -0.07391572007106656, 43.21250197326616], "cds_sha256": "e9eb2ffc9ca1efa0b0c8282be2835ee2b7bc5d8932ac9392a124ccc594dafb83"}, {"id": 3, "matches": 151, "metrics": [-6.769921274037342, 0.8459004044802865, -0.035523626729127296, 45.86000028944874], "cds_sha256": "a94df943a2baf393a4ea30b674ce34091ba45b99b1515112b7af909b22fa4289"}, {"id": 4, "matches": 156, "metrics": [-7.402992119305716, 0.8458214517119936, -0.0016329466538713595, 37.37440634605768], "cds_sha256": "bb86283586e1f98f8f8b679e28fb2f099e6b44dfd534de73d966da7346749a37"}, {"id": 5, "matches": 139, "metrics": [-7.398267730389993, 0.8627278978914595, -0.0911549081759556, 45.07377151692926], "cds_sha256": "222198004514dcdfbd19bc096b85a4a3344484332717b0105c50d4910d5251bd"}, {"id": 6, "matches": 146, "metrics": [-7.312440952729053, 0.8486294097242492, -0.012468623616485963, 44.90596065515308], "cds_sha256": "e12007acd428007274bfba8d6e2fa669c3f443f123353efb85b75a10d7938cdc"}, {"id": 7, "matches": 147, "metrics": [-6.972913402717883, 0.8506876291174743, -0.03005570548330053, 46.73718572265643], "cds_sha256": "9cae65aee960b7cc7de4bfbfe534f7047a6015d8ec902c87b6e9314e997d13e0"}, {"id": 8, "matches": 138, "metrics": [-6.7719685084707155, 0.8250658220719058, -0.06276612680510119, 56.37877326501916], "cds_sha256": "a16e89585d8a273085585f6f63414cca17b7c43a37a00caf59f8ddb20557c41f"}], "official_winner": 4, "simple_reference": {"deterministic_aa": {"matches": 214, "cds_sha256": "ebe343e70013f2bfebdd42c989de0f6475609143a7f777b5201681f8be3bd1c9"}, "stochastic_aa": {"matches": 106, "cds_sha256": "ea652d9dfe09c9345ce603e67dd395aa431487d289adc9d63f530e8f92207167"}}}, "luc": {"accession": "P08659", "length": 550, "protein_sha256": "abda0b3a5aa96aaa72c6b8e345ebbb67db0936532456cd861c94257224f9babc", "groups": [{"aa": "A", "n": 42, "yellow": "GCC", "modal": "GCC", "favorable": 1127679, "total": 2820741}, {"aa": "C", "n": 4, "yellow": "TGC", "modal": "TGC", "favorable": 513028, "total": 943339}, {"aa": "D", "n": 31, "yellow": "GAC", "modal": "GAC", "favorable": 1020595, "total": 1906024}, {"aa": "E", "n": 33, "yellow": "GAG", "modal": "GAG", "favorable": 1609975, "total": 2787607}, {"aa": "F", "n": 30, "yellow": "TTC", "modal": "TTC", "favorable": 824692, "total": 1538990}, {"aa": "G", "n": 45, "yellow": "GGC", "modal": "GGC", "favorable": 903565, "total": 2680332}, {"aa": "H", "n": 14, "yellow": "CAC", "modal": "CAC", "favorable": 613713, "total": 1055424}, {"aa": "I", "n": 38, "yellow": "ATC", "modal": "ATC", "favorable": 846466, "total": 1801504}, {"aa": "K", "n": 40, "yellow": "AAG", "modal": "AAG", "favorable": 1295568, "total": 2289189}, {"aa": "L", "n": 52, "yellow": "CTG", "modal": "CTG", "favorable": 1611801, "total": 4073274}, {"aa": "N", "n": 19, "yellow": "AAC", "modal": "AAC", "favorable": 776603, "total": 1466304}, {"aa": "P", "n": 29, "yellow": "CCC", "modal": "CCC", "favorable": 804620, "total": 2487461}, {"aa": "Q", "n": 16, "yellow": "CAG", "modal": "CAG", "favorable": 1391973, "total": 1893884}, {"aa": "R", "n": 20, "yellow": "CGC", "modal": "AGA", "favorable": 423516, "total": 2304515}, {"aa": "S", "n": 29, "yellow": "TCC", "modal": "AGC", "favorable": 718892, "total": 3298282}, {"aa": "T", "n": 29, "yellow": "ACC", "modal": "ACC", "favorable": 768147, "total": 2162384}, {"aa": "V", "n": 44, "yellow": "GTG", "modal": "GTG", "favorable": 1143534, "total": 2467991}, {"aa": "Y", "n": 19, "yellow": "TAC", "modal": "TAC", "favorable": 622407, "total": 1118106}], "candidates": [{"id": 1, "matches": 315, "metrics": [-8.177721212048352, 0.8205561977222845, -0.03505388489806555, 43.889528733739695], "cds_sha256": "9f3bdff15eba3bc6a709964dbccb6e24102f4d5ad11015c1ce80b2cf2a978008"}, {"id": 2, "matches": 327, "metrics": [-8.28644176837671, 0.8087608914568357, -0.05735110680303119, 42.80699128809543], "cds_sha256": "418cb0ed7fd9b47d5b00c1020bd8e2e60b0aa7bfb4104ed2d7b65cbc079e5d2b"}, {"id": 3, "matches": 359, "metrics": [-8.540929341870156, 0.8409675693499357, -0.04433613192999248, 40.07689486571788], "cds_sha256": "c30208ab569910c728f450463a310e8ddd0a7b8d596e1751a5328980cd6182d2"}, {"id": 4, "matches": 320, "metrics": [-8.768300437380901, 0.8016115507413071, -0.02618142176711047, 43.7533352615762], "cds_sha256": "996058b0c5abd6695b78c780c67a1999f82618ae5f6044f227f88d3b250783ca"}, {"id": 5, "matches": 347, "metrics": [-8.677975816115083, 0.8214435974843655, -0.042996982142485644, 41.99327882286393], "cds_sha256": "672d76aa894672ac62000089104c5821bcd05c2fd5afda36d61fd76362198e33"}, {"id": 6, "matches": 322, "metrics": [-8.470528335669176, 0.8216198463971496, -0.043792956669407246, 41.090131447705595], "cds_sha256": "36b294878356c3318c18194008e20d4c34dfe09e8297367b03637bc7bf8ea807"}, {"id": 7, "matches": 324, "metrics": [-8.600700197858767, 0.8380805764438171, -0.012648200108722698, 41.710540071785914], "cds_sha256": "05180690a042b578394fd778057294c27b8b431374999c83755026f078940f30"}, {"id": 8, "matches": 321, "metrics": [-9.155315094431216, 0.8019757833921136, -0.0349358710451326, 40.52076954462336], "cds_sha256": "6b6d3e714716892632634f354a7b5bd2c7e86fcd03c31eb943f99a306d2756ad"}], "official_winner": 7, "simple_reference": {"deterministic_aa": {"matches": 485, "cds_sha256": "ea42d305d56afb34c71fab1df6342aa28cb2ee6a97fde4958c4279f6532d4106"}, "stochastic_aa": {"matches": 234, "cds_sha256": "34d65d22f7f20e48e66da65a3bfac4889b983861f7dc854b63bae9dca201b20a"}}}};
+
+// Mulberry32. Identical input and seed reproduce the same score in this app.
+function seededDraw(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function tallyReporter(groups, seed) {
+  const draw = seededDraw(seed);
+  let modal = 0, weighted = 0, expected = 0, total = 0;
+  for (const g of groups) {
+    const probability = g.favorable / g.total;
+    total += g.n;
+    expected += probability * g.n;
+    if (g.modal === g.yellow) modal += g.n;
+    for (let i = 0; i < g.n; i++) {
+      if (draw() < probability) weighted++;
+    }
+  }
+  return {modal, weighted, expected, total};
+}
+
+// CUSTOM select_best uses equal weights after min/max normalization.
+// A constant metric yields NaN upstream and is omitted by pandas' row mean.
+function rankRecordedPool(candidates) {
+  const lowerIsBetter = [true, false, false, true];
+  const ranges = lowerIsBetter.map((_, i) => {
+    const values = candidates.map(c => c.metrics[i]);
+    return [Math.min(...values), Math.max(...values)];
+  });
+  return candidates.map(c => {
+    let sum = 0, used = 0;
+    ranges.forEach(([lo, hi], i) => {
+      if (hi === lo) return;
+      const fraction = (c.metrics[i] - lo) / (hi - lo);
+      sum += lowerIsBetter[i] ? 1 - fraction : fraction;
+      used++;
+    });
+    return {...c, score: used ? sum / used : 0};
+  }).sort((a,b) => b.score - a.score || a.id - b.id);
+}
+
+function benchTable(headers, rows) {
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const label of headers) {
+    const th = el("th", label);
+    th.scope = "col";
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const cell of row) tr.insertCell().textContent = cell;
+  }
+  return table;
+}
+
+function runReporterComparison() {
+  const result = $("bench-result");
+  result.replaceChildren();
+  const seed = $("bench-seed").valueAsNumber;
+  const key = $("bench-reporter").value;
+  if (!Object.hasOwn(reporterArchive, key)) {
+    result.textContent = "Choose a listed reporter.";
+    return;
+  }
+  if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
+    result.textContent = "Enter a whole-number seed from 0 through 4294967295.";
+    return;
+  }
+  const record = reporterArchive[key];
+  const {modal, weighted, expected, total} = tallyReporter(record.groups, seed);
+  const ranked = rankRecordedPool(record.candidates);
+  const first = ranked[0];
+  if (record.simple_reference.deterministic_aa.matches !== modal || first.id !== record.official_winner) {
+    result.textContent = "Reference verification failed. No comparison is available.";
+    return;
+  }
+  const fraction = n => n + " / " + total + " (" + (100*n/total).toFixed(1) + "%)";
+  const methods = [
+    ["Simple · most frequent", modal, "Live rule"],
+    ["Simple · weighted draw", weighted, "Live rule"],
+    ["CUSTOM · kidney", first.matches, "Saved run, live ranking"]
+  ];
+  const best = Math.max(...methods.map(m => m[1]));
+  const names = methods.filter(m => m[1] === best).map(m => m[0]);
+  result.append(el("p", record.accession + " · " + record.length + " amino acids · " + total +
+    " positions with synonymous alternatives · seed " + seed));
+  result.append(benchTable(["Method", "Yellow matches", "Execution"], methods.map(
+    ([label, n, execution]) => [label, fraction(n), execution]
+  )));
+  result.append(el("p", "Closest to your table this run: " + names.join(" and ") + "."));
+  const differences = record.groups.filter(g => g.modal !== g.yellow).map(g =>
+    g.aa + " (" + g.n + " positions, reference " + g.modal + ", yellow " + g.yellow + ")"
+  );
+  result.append(el("p", "The most frequent rule differs from your table at " + differences.join(" and ") + "."));
+  result.append(el("p", "Across repeated weighted draws, the expected match count is " +
+    expected.toFixed(1) + " of " + total + ". Methionine, tryptophan and stop are excluded. Expression was not measured."));
+  const details = document.createElement("details");
+  details.append(el("summary","Inspect upstream runs and scores"));
+  details.append(el("p", "Original simple-codon-optimizer, deterministic: " + fraction(modal) +
+    ". Original Python weighted draw, seed 7103: " + fraction(record.simple_reference.stochastic_aa.matches) + "."));
+  details.append(el("p", "CUSTOM selected candidate " + first.id + " using MFE, CAI, CPB and ENC. The yellow table was applied after selection."));
+  details.append(benchTable(["Candidate","CUSTOM score","Yellow matches"], ranked.map(c =>
+    [String(c.id), c.score.toFixed(4), fraction(c.matches)]
+  )));
+  result.append(details);
+}
+$("bench-run").addEventListener("click",runReporterComparison);
+for (const id of ["bench-reporter", "bench-seed"]) {
+  $(id).addEventListener("input", () => $("bench-result").replaceChildren());
 }
 
 </script></body></html>

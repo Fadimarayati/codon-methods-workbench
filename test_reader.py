@@ -16,6 +16,33 @@ def test_reader():
         page.on("request", lambda req: external.append(req.url) if req.url.startswith(("http:", "https:")) else None)
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto((ROOT / "index.html").as_uri())
+        assert page.locator("#reporters").is_visible()
+        result = page.locator("#bench-result")
+        run = page.get_by_role("button", name="Run reporter comparison")
+        for key, modal, custom_score, winner in [
+            ("gfp", "214 / 231", "156 / 231", "4"),
+            ("luc", "485 / 534", "324 / 534", "7"),
+        ]:
+            page.locator("#bench-reporter").select_option(key)
+            run.click()
+            assert modal in result.inner_text() and custom_score in result.inner_text()
+            result.locator("summary").click()
+            assert "CUSTOM selected candidate " + winner in result.inner_text()
+            assert result.locator("table").last.locator("tbody tr").count() == 8
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            row = result.locator("table").first.locator("tbody tr").nth(1)
+            old_draw = row.inner_text()
+            page.locator("#bench-seed").fill("12")
+            assert not result.inner_text()
+            run.click()
+            assert old_draw != row.inner_text()
+            page.locator("#bench-seed").fill("7103")
+            run.click()
+            assert old_draw == row.inner_text()
+        page.locator("#bench-seed").fill("-1")
+        run.click()
+        assert "whole-number" in result.inner_text()
+        page.get_by_role("button", name="Compare existing outputs", exact=True).click()
         assert page.locator("#candidates").is_visible()
         page.locator("#expected-aa").fill("MA")
         page.locator("#expected-u5").fill("AC")
@@ -82,4 +109,4 @@ def test_reader():
 
 if __name__ == "__main__":
     test_reader()
-    print("Passed offline method comparisons, UTR filtering, 21 table entries, strand and junction checks, ambiguous inputs and mobile width.")
+    print("Passed both fixed reporter benchmarks, upstream checks, seed replay, offline review, UTR and junction checks, and mobile width.")

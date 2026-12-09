@@ -1,0 +1,20 @@
+Triloom / fixed reporter benchmark
+
+The two inputs are canonical Aequorea victoria GFP (P42212, sequence version 1, 238 amino acids) and Photinus pyralis firefly luciferase (P08659, sequence version 1, 550 amino acids). These are the native proteins, not EGFP or luc2. No UTRs or stop codons were included.
+
+Reporter sources
+https://rest.uniprot.org/uniprotkb/P42212.fasta
+https://rest.uniprot.org/uniprotkb/P08659.fasta
+
+simple-codon-optimizer
+The upstream deterministic_aa and stochastic_aa functions were run on both exact proteins. Source git blob 7f1365ffb2d953a1533cb5ac2ed35f23d8c9206e. Each synonymous family used Kazusa human counts (taxon 9606, GenBank primate division, 93,487 CDSs, 40,662,582 codons). The original stochastic run used Python random seed 7103 and codons in lexicographic order. The app verifies the deterministic score against the upstream result. The live weighted draw uses a different random stream (Mulberry32) and directly samples the event that the chosen codon matches the yellow codon. For these independent choices, this gives the same distribution of yellow-match counts. It does not reproduce Python's particular random sequence. For each amino acid, the archived group contains the reporter multiplicity, modal codon, yellow codon and observed human counts for that codon and family. The expected count is the sum of the group multiplicity times the within-family yellow fraction.
+https://github.com/tdseher/simple-codon-optimizer
+https://www.kazusa.or.jp/codon/cgi-bin/showcodon.cgi?species=9606
+
+CUSTOM
+The original custom-optimizer 0.0.1 Python wheel was run on each reporter using the kidney reference, eight candidates, degree 0.5, original-codon probability 0, NumPy seed 7103 and Python hash seed 0. This tissue is a benchmark choice. CUSTOM used ViennaRNA 2.8.0 and its default select_best criteria. In this benchmark only the pool size was reduced from the package default. The wheel SHA-256 is cd23bc89a95202e686dfe212d507b55aefa0ce90c0b9f67873f870095d978067. Metric order in the JSON is MFE (minimum free energy), CAI (codon adaptation index), CPB (codon pair bias) and ENC (effective number of codons). The browser rescales within each fixed pool and ranks by the equally weighted mean, minimizing MFE and ENC and maximizing CAI and CPB. Its winner is checked against the original package on every run. Changing the browser seed affects only the live weighted rule.
+https://pypi.org/project/custom-optimizer/0.0.1/
+https://doi.org/10.1186/s13059-023-02868-2
+
+Verification and scope
+Every upstream CDS was translated under the standard genetic code and checked against the exact UniProt protein. SHA-256 digests in reporter-data.json identify the protein and each upstream CDS as uppercase letters with no wrapping or terminal newline. Aggregate data and source identifiers are committed in place of a sequence-generation backend. Only simple-codon-optimizer's two score rules and the CUSTOM ranking are implemented in this benchmark. The other tools appear in the literature catalog. No service credentials, vendor sessions, expression prediction, UTR modeling, restriction-site selection or empirical reporter assays are part of the comparison.
