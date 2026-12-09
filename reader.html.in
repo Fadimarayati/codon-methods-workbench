@@ -9,17 +9,26 @@ button,select,input,textarea{max-width:100%;background:#fbfcf7;color:inherit;bor
 article,fieldset{min-width:0;margin:12px 0;border:1px solid #bbc6b8;padding:14px;background:#fafbf5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:grid;gap:4px}textarea{width:100%;min-height:5em}h1,h2,h3{margin:12px 0}p{margin:.55em 0}a{color:#285c44}.row select{width:100%}td,th{text-align:left;padding:4px 18px 4px 0}details{margin:8px 0}
 summary{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #277157} [hidden]{display:none!important} @media(max-width:640px){body{padding:12px}.grid{grid-template-columns:1fr;gap:0}}
+.scroll-table{overflow:auto;max-width:100%;margin:10px 0}.alignment td,.alignment th{white-space:nowrap;padding:3px 8px}.alignment td:first-child,.alignment th:first-child{position:sticky;left:0;background:#f3f5ee}.variable{background:#f3dfa2}.site{border-bottom:3px solid #715e98}.alignment .matched{text-decoration:underline;text-underline-offset:3px}.alignment .buttonbar{margin:6px 0}
 </style></head><body>
 <header><h1>Triloom / Codon methods workbench</h1><span>Private · offline</span></header>
 <nav aria-label="Sections"><button data-pane="reporters" aria-pressed="true">Reporter benchmark</button><button data-pane="candidates">Compare existing outputs</button><button data-pane="compare">Compare methods</button><button data-pane="evidence">Study evidence</button><button data-pane="profile">Codon reference</button><button data-pane="qc">Template QC</button></nav>
 <section id="reporters">
-<p>Which codon choices agree with your yellow table? Compare two published strategies on a fixed reporter.</p>
+<p>Compare synonymous coding sequences against your yellow table and inspect each disagreement by residue.</p>
 <div class="row"><label>Reporter<select id="bench-reporter"><option value="gfp">Jellyfish GFP · P42212</option><option value="luc">Firefly luciferase · P08659</option></select></label>
+<button id="run-fresh">Run comparison</button></div>
+<p id="run-mode"></p><p id="job-status" role="status"></p><div id="model-result"></div>
+<details><summary>Compare an existing TriLink export</summary>
+<p>Load one FASTA for the selected reporter. Select the mature transcript option only for a transcript export with its 5′ and 3′ ends; exclude any promoter or vector DNA. The imported row stays in this tab.</p>
+<div class="row"><label>Export contains<select id="vendor-type"><option value="cds">Coding sequence</option><option value="full">Mature transcript with both UTRs</option></select></label>
+<label>TriLink FASTA<input id="vendor-file" type="file" accept=".fa,.fna,.fasta,.txt"></label></div><p id="vendor-status" role="status"></p></details>
+<details id="legacy"><summary>Saved benchmark and weighted-draw simulator</summary><div class="row">
 <label>Random seed<input id="bench-seed" type="number" value="7103" min="0" max="4294967295" step="1"></label>
-<button id="bench-run">Run reporter comparison</button></div>
+<button id="bench-run">Compare saved scoring rules</button></div>
 <div id="bench-result" aria-live="polite"></div>
 <details><summary>What runs here?</summary><p>The browser computes yellow-table agreement under the deterministic and frequency-weighted rules of simple-codon-optimizer. It uses the reporter’s residue counts and a human codon-usage table. The weighted rule samples matches directly, which preserves the score distribution. Its random stream is specific to this app.</p><p>For CUSTOM, the authors’ Python package generated and evaluated eight candidates per reporter in a fixed kidney run. Clicking Run recomputes the published ranking from those saved metrics. The pool and folding calculations are fixed. All reference outputs were checked for exact translation. Both comparisons cover the CDS only.</p>
-<p><a href="REPORTERS.txt">Versions, reference data and run settings</a></p></details>
+<p><a href="REPORTERS.txt">Versions, reference data and run settings</a></p></details></details>
+<p><a href="REPORTERS.txt">Method versions and run provenance</a> · <a href="https://shop.trilinkbiotech.com/toolbox/rna-ivt/" target="_blank" rel="noreferrer">Open TriLink in your own account ↗</a></p>
 </section>
 <section id="candidates" hidden>
 <p>Compare existing method exports against your protein and yellow codon table. Inputs stay in this browser tab.</p>
@@ -108,4 +117,5 @@ $("check").onclick=()=>{clearResult();try{
 $("clear").onclick=()=>{for(const [id] of regions)$(id).value="";clearResult()};
 __REVIEW_JS__
 __REPORTER_JS__
+__ALIGNMENT_JS__
 </script></body></html>

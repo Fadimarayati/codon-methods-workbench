@@ -4,3 +4,4 @@ __pycache__/
 *.fna
 *.fasta
 *.faa
+.venv/

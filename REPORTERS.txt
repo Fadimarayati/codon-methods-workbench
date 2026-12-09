@@ -12,9 +12,33 @@ https://github.com/tdseher/simple-codon-optimizer
 https://www.kazusa.or.jp/codon/cgi-bin/showcodon.cgi?species=9606
 
 CUSTOM
-The original custom-optimizer 0.0.1 Python wheel was run on each reporter using the kidney reference, eight candidates, degree 0.5, original-codon probability 0, NumPy seed 7103 and Python hash seed 0. This tissue is a benchmark choice. CUSTOM used ViennaRNA 2.8.0 and its default select_best criteria. In this benchmark only the pool size was reduced from the package default. The wheel SHA-256 is cd23bc89a95202e686dfe212d507b55aefa0ce90c0b9f67873f870095d978067. Metric order in the JSON is MFE (minimum free energy), CAI (codon adaptation index), CPB (codon pair bias) and ENC (effective number of codons). The browser rescales within each fixed pool and ranks by the equally weighted mean, minimizing MFE and ENC and maximizing CAI and CPB. Its winner is checked against the original package on every run. Changing the browser seed affects only the live weighted rule.
+The original custom-optimizer 0.0.1 Python wheel was run on each reporter using the kidney reference, eight candidates, degree 0.5, original-codon probability 0, NumPy seed 7103 and Python hash seed 0. This tissue is a benchmark choice. CUSTOM used ViennaRNA 2.8.0 and its default select_best criteria. The pool size was reduced from the package default. The wheel SHA-256 is cd23bc89a95202e686dfe212d507b55aefa0ce90c0b9f67873f870095d978067. Metric order in the JSON is MFE (minimum free energy), CAI (codon adaptation index), CPB (codon pair bias) and ENC (effective number of codons). The browser rescales within each fixed pool and ranks by the equally weighted mean, minimizing MFE and ENC and maximizing CAI and CPB. Its winner is checked against the original package on every run. Changing the browser seed affects only the live weighted rule.
 https://pypi.org/project/custom-optimizer/0.0.1/
 https://doi.org/10.1186/s13059-023-02868-2
 
-Verification and scope
-Every upstream CDS was translated under the standard genetic code and checked against the exact UniProt protein. SHA-256 digests in reporter-data.json identify the protein and each upstream CDS as uppercase letters with no wrapping or terminal newline. Aggregate data and source identifiers are committed in place of a sequence-generation backend. Only simple-codon-optimizer's two score rules and the CUSTOM ranking are implemented in this benchmark. The other tools appear in the literature catalog. No service credentials, vendor sessions, expression prediction, UTR modeling, restriction-site selection or empirical reporter assays are part of the comparison.
+Live runner and alignment
+The local service repeats the full CUSTOM run, including ViennaRNA scoring, for the fixed reporter on every click. It draws a fresh 32-bit seed and displays the seed, winning candidate and run time. The saved-pool simulator and offline file viewer use the earlier fixed reference. Each row in the alignment must translate exactly to P42212 or P08659. The terminal stop, when present in an input, is scanned and displayed separately. All shipped method comparisons cover the CDS; none has a supplied UTR. The native source CDSs come from M62653.1 and M15077.1.
+https://www.ebi.ac.uk/ena/browser/view/M62653.1
+https://www.ebi.ac.uk/ena/browser/view/M15077.1
+
+CodonBERT
+Ran FPPGroup/CodonBERT revision cd0a88c8655579b1f01d11d3e7de7777b8bbf0c4, kidney 1:1 checkpoint, on both fixed proteins in one FASTA. Used the upstream prediction path on CPU (PyTorch 2.15.0) with safe weights-only loading, no gradient tracking, and zero data-loader workers. Raw and authors' post-correction outputs agreed for both records. The private app stores the raw CDS results. The checkpoint SHA-256 is dc87017ef4b578dda506f79c2bc715d35ba0039e4102f611e3aaf7413c3b7600.
+https://github.com/FPPGroup/CodonBERT
+
+Additional recorded comparisons
+DNA Chisel 3.2.16 ran MatchTargetCodonUsage and HarmonizeRCA separately under an exact-translation constraint, using the native CDS without stop. Both used the same Kazusa human reference and seed 7103. Frequency matching targets within-family codon frequencies. Relative codon adaptiveness harmonization compares a native codon's usage in the source species to the target species. The source tables include only 22 jellyfish CDSs and 13 firefly CDSs, limiting biological interpretation. These two strategies share one implementation.
+https://github.com/Edinburgh-Genome-Foundry/DnaChisel
+https://www.kazusa.or.jp/codon/cgi-bin/showcodon.cgi?species=6100
+https://www.kazusa.or.jp/codon/cgi-bin/showcodon.cgi?species=7054
+
+Biopython 1.88 CodonAdaptationIndex.optimize used the observed CDSs of human ACTB (NM_001101.5), GAPDH (NM_002046.7), and EEF1A1 (NM_001402.6). This deliberately small reference illustrates sensitivity to reference choice. Its score in this app is agreement with the yellow table, like every other result.
+https://biopython.org/docs/latest/api/Bio.SeqUtils.html
+
+GEMORNA and LinearDesign
+GEMORNA's license reserves internal business and consulting use for written permission. LinearDesign directs commercial product developers to the corresponding author and restricts redistribution. Both remain literature entries here.
+https://github.com/RainaBio/GEMORNA/blob/main/LICENSE
+https://github.com/LinearDesignSoftware/LinearDesign/blob/main/license.txt
+
+TriLink
+Use your own customer login. The signed-in Create form accepts DNA, offers a biosafety classification, and asks the customer to make a compliance declaration. The portal describes a default T7 promoter, 5′ and 3′ UTRs and a poly(A) tail. Record annotations and capping details for a specific export when available. A promoter is upstream template DNA. The import control accepts a CDS or a mature transcript with no promoter or vector sequence. For a full transcript the importer locates one unique exact reporter ORF and stop, checks both flanks exist, and scans the complete interval including junctions.
+https://www.trilinkbiotech.com/mrnabuilder-tool

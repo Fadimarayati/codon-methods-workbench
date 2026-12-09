@@ -1,8 +1,16 @@
 Triloom Bio / Codon methods workbench
 
-Open index.html from a local copy in Chrome, Edge or Firefox. The app is self-contained. It needs no installation, account, server or internet connection. The citations open only when clicked.
+Open http://127.0.0.1:8934/ on the computer running serve_reporters.py. Choose a reporter and click Run comparison. Each click starts a new eight-candidate CUSTOM run. The other models use recorded outputs from verified runs. Open index.html directly for the offline viewer and saved CUSTOM example. See REPORTERS.txt for the reference data.
 
-Choose Reporter benchmark for a one-click comparison on canonical GFP or firefly luciferase. The benchmark includes live fixed-reporter codon-usage rules and a ranking of recorded CUSTOM results. See REPORTERS.txt for the execution details.
+Local runner installation (Python 3.11, Windows)
+    py -3.11 -m venv .venv
+    .venv\Scripts\python -m pip install -r requirements-reporter.txt
+    .venv\Scripts\python -m pip install --no-deps custom-optimizer==0.0.1
+    .venv\Scripts\python serve_reporters.py
+
+ViennaRNA provides the RNA import expected by CUSTOM. The upstream distribution declares a different PyPI dependency called RNA, which is why CUSTOM is installed separately. The server accepts only two bodyless reporter operations from its loopback page. It has no user accounts or public deployment.
+
+The alignment is synchronized by amino-acid position and checked by exact translation. Methionine, tryptophan and stops are excluded from yellow-table agreement. Highlighted bases show model disagreements and DNA recognition sites. A row marked CDS only carries no information about missing UTRs. Load a single TriLink CDS or mature-transcript FASTA using the file control to include an existing export. Reads are local to the tab.
 
 Choose Compare existing outputs to analyze your own existing records. Paste the reference protein, specify CDS-only or full-transcript records, and paste existing exports in multi-FASTA format. Identify the source and revision in each header. For transcript records, supply both expected UTRs exactly as represented in each record. Use Template QC to inspect a specific existing DNA interval.
 

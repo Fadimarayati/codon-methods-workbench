@@ -17,8 +17,35 @@ def test_reader():
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto((ROOT / "index.html").as_uri())
         assert page.locator("#reporters").is_visible()
+        page.get_by_role("button", name="View saved comparison").click()
+        assert "CodonBERT" in page.locator("#model-result").inner_text()
+        assert page.locator(".alignment tbody tr").count() >= 6
+        assert page.locator(".alignment .variable").count() > 0
+        page.get_by_role("button", name="Show disagreements only").click()
+        page.get_by_role("button", name="Next", exact=True).click()
+        assert "Page 2" in page.locator("#model-result").inner_text()
+        page.get_by_role("button", name="Include native reference").click()
+        assert "Native CDS" in page.locator(".alignment").inner_text()
+        records = json.loads((ROOT/"alignment-data.json").read_text(encoding="utf8"))
+        gfp = records["gfp"]["rows"][0]["cds"]
+        page.get_by_text("Compare an existing TriLink export", exact=True).click()
+        page.locator("#vendor-type").select_option("full")
+        page.locator("#vendor-file").set_input_files({
+            "name":"test.fa","mimeType":"text/plain",
+            "buffer":(">test\nAGGCGGCCGC"+gfp+"GAGACC").encode()
+        })
+        assert "Full transcript" in page.locator("#vendor-status").inner_text()
+        assert "begins AG" in page.locator("#vendor-status").inner_text()
+        cells = page.locator("#model-result tr").filter(has_text="TriLink / imported").all_inner_texts()
+        assert any("NotI" in row and "5′ UTR" in row for row in cells)
+        assert any("BsaI" in row and "3′ UTR" in row for row in cells)
+        page.locator("#vendor-file").set_input_files({
+            "name":"wrong.fa","mimeType":"text/plain","buffer":b">test\nACGT"
+        })
+        assert "Import failed" in page.locator("#vendor-status").inner_text()
+        page.locator("#legacy > summary").click()
         result = page.locator("#bench-result")
-        run = page.get_by_role("button", name="Run reporter comparison")
+        run = page.get_by_role("button", name="Compare saved scoring rules")
         for key, modal, custom_score, winner in [
             ("gfp", "214 / 231", "156 / 231", "4"),
             ("luc", "485 / 534", "324 / 534", "7"),

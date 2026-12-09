@@ -1,0 +1,5 @@
+numpy==2.4.6
+pandas==3.0.6
+biopython==1.88
+ViennaRNA==2.8.0
+setuptools==80.9.0
