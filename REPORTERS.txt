@@ -22,7 +22,7 @@ https://www.ebi.ac.uk/ena/browser/view/M62653.1
 https://www.ebi.ac.uk/ena/browser/view/M15077.1
 
 CodonBERT
-Ran FPPGroup/CodonBERT revision cd0a88c8655579b1f01d11d3e7de7777b8bbf0c4, kidney 1:1 checkpoint, on both fixed proteins in one FASTA. Used the upstream prediction path on CPU (PyTorch 2.15.0) with safe weights-only loading, no gradient tracking, and zero data-loader workers. Raw and authors' post-correction outputs agreed for both records. The private app stores the raw CDS results. The checkpoint SHA-256 is dc87017ef4b578dda506f79c2bc715d35ba0039e4102f611e3aaf7413c3b7600.
+Ran FPPGroup/CodonBERT revision cd0a88c8655579b1f01d11d3e7de7777b8bbf0c4, kidney 1:1 checkpoint, on both fixed proteins in one FASTA. Used the upstream prediction path on CPU (PyTorch 2.15.0) with safe weights-only loading, no gradient tracking, and zero data-loader workers. Raw and authors' post-correction outputs agreed for both records. The offline workbench stores the raw CDS results. The checkpoint SHA-256 is dc87017ef4b578dda506f79c2bc715d35ba0039e4102f611e3aaf7413c3b7600.
 https://github.com/FPPGroup/CodonBERT
 
 Additional recorded comparisons

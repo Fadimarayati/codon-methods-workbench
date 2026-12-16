@@ -124,7 +124,7 @@
       "name": "Manual highlighted profile",
       "family": "Curated preference",
       "scope": "One DNA codon per amino acid plus stop",
-      "description": "Transcription of the yellow choices in IMG_4153.jpeg.",
+      "description": "Curated single-codon-per-residue human preference profile used as the fixed reference table.",
       "caveat": "These are discrete choices. No host frequencies, evidence weights or expression measurements were provided.",
       "url": null
     }
